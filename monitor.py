@@ -29,6 +29,8 @@ def check():
                     return
                 v = payload.get("variables", {})
                 op = payload.get("operationName", "")
+                if isinstance(op, str) and op.isascii() and op.isidentifier():
+                    print("GraphQL operation:", op, flush=True)
                 if op == "RCGroupUpdate":
                     group.update(v)
                 if op.startswith(OP):
@@ -56,6 +58,15 @@ def check():
                         return n
             return None
         if adults(group) != 1 or not base.get("sessionID"):
+            print("Calendar session captured:", bool(base.get("sessionID")), flush=True)
+            print("Adult count verified:", adults(group) == 1, flush=True)
+            print("Page title:", page.title()[:100], flush=True)
+            for role in ("button", "link"):
+                for el in page.get_by_role(role).all()[:100]:
+                    if el.is_visible():
+                        label = (el.inner_text() or el.get_attribute("aria-label") or "").strip()
+                        if any(word in label for word in ("予約", "購入", "日付", "人数", "大人", "空き", "次へ", "選択", "宿泊")):
+                            print("Visible control:", role, label[:100], flush=True)
             raise RuntimeError("One-person session not verified; UI selectors require testing")
         found = set()
         today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
@@ -92,8 +103,11 @@ def main():
     msg["From"] = os.environ["GMAIL_ADDRESS"]
     msg["To"] = os.environ["NOTIFY_EMAIL"]
     msg.set_content("選択可能な日付（1名）\n"+"\n".join(new)+"\n"+URL)
-    with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=30) as smtp:
-        smtp.login(os.environ["GMAIL_ADDRESS"],os.environ["GMAIL_APP_PASSWORD"])
+    with smtplib.SMTP("smtp.gmail.com",587,timeout=30) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
+        smtp.login(os.environ["GMAIL_ADDRESS"],os.environ["GMAIL_APP_PASSWORD"].replace(" ", ""))
         smtp.send_message(msg)
     state.write_text(json.dumps(sorted(old.union(new))))
     print("Notification sent")
