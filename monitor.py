@@ -60,6 +60,10 @@ def check():
             for i, control in enumerate(controls):
                 print("Guest control", i, json.dumps(control, ensure_ascii=False), flush=True)
             print("Guest control count:", len(controls), flush=True)
+            guest_html = page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("*")).filter(e=>e.children.length===0 && /^大人$|^大人\\s*2\\s*名$/.test(e.textContent.trim()) && e.getBoundingClientRect().width).map(e=>{let p=e;for(let i=0;i<3&&p.parentElement;i++)p=p.parentElement;return p.outerHTML.replace(/(data-[\\w-]+|id|value)="[^"]*"/g,"")}).slice(0,5)""")
+            for html in guest_html:
+                for i in range(0, min(len(html), 16000), 700):
+                    print("Adult HTML:", html[i:i+700], flush=True)
             minus = page.get_by_role("button", name="大人の人数を減らす", exact=True)
             if minus.count() == 1 and minus.is_visible() and minus.is_enabled():
                 minus.click(timeout=5000)
