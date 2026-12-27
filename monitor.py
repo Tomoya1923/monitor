@@ -72,7 +72,7 @@ def check():
             if people.count() != 1 or "大人1名" not in people.inner_text():
                 raise RuntimeError("Confirmed guest count not verified")
             print("UI confirms one adult", flush=True)
-            dates = page.get_by_role("button", name="日付", exact=False).filter(has_text="未選択")
+            dates = page.get_by_role("button", name="日付 未選択", exact=True)
             dates.click(timeout=5000)
             page.wait_for_timeout(3000)
         def adults(v):
