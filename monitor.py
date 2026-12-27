@@ -56,7 +56,10 @@ def check():
                 for el in page.get_by_role(role).all()[:80]:
                     if el.is_visible():
                         print("People control:", role, (el.inner_text() or "")[:80], "aria:", (el.get_attribute("aria-label") or "")[:80], "title:", (el.get_attribute("title") or "")[:80], flush=True)
-            print("Guest selector structure:", page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("button, select, input, [role=button], [role=spinbutton], svg")).filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().height).slice(0,100).map(e => ({tag:e.tagName, type:e.getAttribute("type"), role:e.getAttribute("role"), cls:typeof e.className === "string" ? e.className.slice(0,120) : "", label:e.getAttribute("aria-label"), options:e.tagName==="SELECT"?Array.from(e.options).map(o=>o.textContent.slice(0,30)):undefined, parent:e.parentElement?.innerText?.slice(0,100)}))"""), flush=True)
+            controls = page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("button, select, input, [role=button], [role=spinbutton], [tabindex], svg")).filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().height).map(e => ({tag:e.tagName, cls:e.getAttribute("class")?.slice(0,180), label:e.getAttribute("aria-label"), options:e.tagName==="SELECT"?Array.from(e.options).map(o=>o.textContent.slice(0,30)):undefined, parent:e.parentElement?.innerText?.slice(0,100), icon:e.tagName.toLowerCase()==="svg"?e.getAttribute("class"):undefined})).filter(e=>/大人|人数|決定する|部屋を追加/.test(e.parent||""))""")
+            for i, control in enumerate(controls):
+                print("Guest control", i, json.dumps(control, ensure_ascii=False), flush=True)
+            print("Guest control count:", len(controls), flush=True)
             minus = page.get_by_role("button", name="大人の人数を減らす", exact=True)
             if minus.count() == 1 and minus.is_visible() and minus.is_enabled():
                 minus.click(timeout=5000)
