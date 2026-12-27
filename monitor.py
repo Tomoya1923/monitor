@@ -75,26 +75,23 @@ def check():
             dates = page.get_by_role("button", name="日付 未選択", exact=True)
             dates.click(timeout=5000)
             page.wait_for_timeout(3000)
-        def adults(v):
+        def values(v, key):
             if isinstance(v, dict):
-                if "adultNum" in v:
-                    return v["adultNum"]
-                for item in v.values():
-                    n = adults(item)
-                    if n is not None:
-                        return n
-            return None
-        if adults(group) != 1 or not base.get("sessionID"):
-            print("Calendar session captured:", bool(base.get("sessionID")), flush=True)
-            print("Adult count verified:", adults(group) == 1, flush=True)
-            print("Page title:", page.title()[:100], flush=True)
-            for role in ("button", "link"):
-                for el in page.get_by_role(role).all()[:100]:
-                    if el.is_visible():
-                        label = (el.inner_text() or el.get_attribute("aria-label") or "").strip()
-                        if any(word in label for word in ("予約", "購入", "日付", "人数", "大人", "空き", "次へ", "選択", "宿泊")):
-                            print("Visible control:", role, label[:100], flush=True)
-            raise RuntimeError("One-person session not verified; UI selectors require testing")
+                for k, item in v.items():
+                    if k == key:
+                        yield item
+                    yield from values(item, key)
+            elif isinstance(v, list):
+                for item in v:
+                    yield from values(item, key)
+        counts = list(values(group, "adultNum"))
+        sessions = list(values(group, "sessionID"))
+        kids = list(values(group, "kidsNum"))
+        print("Adult count fields:", counts, flush=True)
+        print("Session match:", bool(base.get("sessionID")) and base.get("sessionID") in sessions, flush=True)
+        if counts != [1] or not base.get("sessionID") or base.get("sessionID") not in sessions or any(k != [] and k != 0 for k in kids):
+            raise RuntimeError("One-person API session not verified")
+        print("One-person API session verified", flush=True)
         found = set()
         today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
         for start, end in [(date(2027,1,1),date(2027,1,31)),(date(2027,2,1),date(2027,2,28))]:
@@ -111,6 +108,7 @@ def check():
             expected = {str(start+timedelta(days=i)) for i in range((end-start).days+1)}
             if not expected.issubset({row["date"] for row in rows}):
                 raise RuntimeError("Incomplete calendar")
+            print("Calendar checked:", str(start), str(end), "days:", len(expected), flush=True)
             found.update(row["date"] for row in rows if row["date"] in expected and row["selectable"] is True)
         browser.close()
         return found
