@@ -3,7 +3,7 @@ from datetime import date, timedelta, datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from email.message import EmailMessage
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 URL = "https://www.chillnn.com/ja/1a0608be5192c4/plan/1a060ca4c4d3b8"
 API = "https://api.chillnn.com/reservation/guest/graphql"
@@ -60,8 +60,13 @@ def check():
             print("Adult options:", options.all_text_contents(), flush=True)
             one = page.get_by_role("option", name="1", exact=True)
             one.click(timeout=5000)
-            if combo.inner_text().strip() != "1":
+            try:
+                expect(combo).to_have_text("1", timeout=10000)
+            except AssertionError:
+                print("Adult selector after click:", repr(combo.inner_text()), flush=True)
+                print("Adult selector expanded:", combo.get_attribute("aria-expanded"), flush=True)
                 raise RuntimeError("Adult selection not verified")
+            print("Adult dropdown confirms 1", flush=True)
             page.get_by_role("button", name="決定する", exact=True).click(timeout=5000)
             page.wait_for_timeout(2000)
             if people.count() != 1 or "大人1名" not in people.inner_text():
