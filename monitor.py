@@ -56,13 +56,14 @@ def check():
                 for el in page.get_by_role(role).all()[:80]:
                     if el.is_visible():
                         print("People control:", role, (el.inner_text() or "")[:80], "aria:", (el.get_attribute("aria-label") or "")[:80], "title:", (el.get_attribute("title") or "")[:80], flush=True)
+            print("Guest selector structure:", page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("button, select, input, [role=button], [role=spinbutton], svg")).filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().height).slice(0,100).map(e => ({tag:e.tagName, type:e.getAttribute("type"), role:e.getAttribute("role"), cls:typeof e.className === "string" ? e.className.slice(0,120) : "", label:e.getAttribute("aria-label"), options:e.tagName==="SELECT"?Array.from(e.options).map(o=>o.textContent.slice(0,30)):undefined, parent:e.parentElement?.innerText?.slice(0,100)}))"""), flush=True)
             minus = page.get_by_role("button", name="大人の人数を減らす", exact=True)
             if minus.count() == 1 and minus.is_visible() and minus.is_enabled():
                 minus.click(timeout=5000)
                 page.wait_for_timeout(1000)
-            for label in ("確定", "適用", "完了", "決定"):
+            for label in ("確定", "適用", "完了", "決定", "決定する"):
                 confirm = page.get_by_role("button", name=label, exact=True)
-                if confirm.count() == 1 and confirm.is_visible() and confirm.is_enabled():
+                if minus.count() == 1 and confirm.count() == 1 and confirm.is_visible() and confirm.is_enabled():
                     confirm.click(timeout=5000)
                     page.wait_for_timeout(1000)
                     break
