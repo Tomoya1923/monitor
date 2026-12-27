@@ -30,12 +30,21 @@ jobs:
           python - <<'PY'
           import os, smtplib, ssl
           from email.message import EmailMessage
+          for key in ("GMAIL_ADDRESS", "GMAIL_APP_PASSWORD", "NOTIFY_EMAIL"):
+              if not os.environ.get(key, "").strip():
+                  raise SystemExit("Missing secret: " + key)
+          print("Required email settings present")
+          if len(os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")) != 16:
+              raise SystemExit("App password must be 16 characters")
           m = EmailMessage()
           m["Subject"] = "Chillnn monitor test"
           m["From"] = os.environ["GMAIL_ADDRESS"]
           m["To"] = os.environ["NOTIFY_EMAIL"]
           m.set_content("メール通知のテストです。空き検知ではありません。")
-          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30) as s:
+          with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
+              s.ehlo()
+              s.starttls(context=ssl.create_default_context())
+              s.ehlo()
               s.login(os.environ["GMAIL_ADDRESS"], os.environ["GMAIL_APP_PASSWORD"].replace(" ", ""))
               s.send_message(m)
           PY
