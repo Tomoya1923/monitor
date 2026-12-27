@@ -47,7 +47,30 @@ def check():
                     button.click(timeout=5000)
                     page.wait_for_timeout(2000)
                     break
-        page.wait_for_timeout(5000)
+        page.wait_for_timeout(2000)
+        people = page.get_by_role("button", name="人数", exact=False).filter(has_text="大人")
+        if people.count() == 1 and people.is_visible():
+            people.click(timeout=5000)
+            page.wait_for_timeout(1000)
+            for role in ("button", "spinbutton"):
+                for el in page.get_by_role(role).all()[:80]:
+                    if el.is_visible():
+                        print("People control:", role, (el.inner_text() or "")[:80], "aria:", (el.get_attribute("aria-label") or "")[:80], "title:", (el.get_attribute("title") or "")[:80], flush=True)
+            minus = page.get_by_role("button", name="大人の人数を減らす", exact=True)
+            if minus.count() == 1 and minus.is_visible() and minus.is_enabled():
+                minus.click(timeout=5000)
+                page.wait_for_timeout(1000)
+            for label in ("確定", "適用", "完了", "決定"):
+                confirm = page.get_by_role("button", name=label, exact=True)
+                if confirm.count() == 1 and confirm.is_visible() and confirm.is_enabled():
+                    confirm.click(timeout=5000)
+                    page.wait_for_timeout(1000)
+                    break
+            if people.count() == 1 and "大人1名" in people.inner_text():
+                dates = page.get_by_role("button", name="日付", exact=False).filter(has_text="未選択")
+                if dates.count() == 1 and dates.is_visible():
+                    dates.click(timeout=5000)
+                    page.wait_for_timeout(3000)
         def adults(v):
             if isinstance(v, dict):
                 if "adultNum" in v:
