@@ -52,33 +52,24 @@ def check():
         if people.count() == 1 and people.is_visible():
             people.click(timeout=5000)
             page.wait_for_timeout(1000)
-            for role in ("button", "spinbutton"):
-                for el in page.get_by_role(role).all()[:80]:
-                    if el.is_visible():
-                        print("People control:", role, (el.inner_text() or "")[:80], "aria:", (el.get_attribute("aria-label") or "")[:80], "title:", (el.get_attribute("title") or "")[:80], flush=True)
-            controls = page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("button, select, input, [role=button], [role=spinbutton], [tabindex], svg")).filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().height).map(e => ({tag:e.tagName, cls:e.getAttribute("class")?.slice(0,180), label:e.getAttribute("aria-label"), options:e.tagName==="SELECT"?Array.from(e.options).map(o=>o.textContent.slice(0,30)):undefined, parent:e.parentElement?.innerText?.slice(0,100), icon:e.tagName.toLowerCase()==="svg"?e.getAttribute("class"):undefined})).filter(e=>/大人|人数|決定する|部屋を追加/.test(e.parent||""))""")
-            for i, control in enumerate(controls):
-                print("Guest control", i, json.dumps(control, ensure_ascii=False), flush=True)
-            print("Guest control count:", len(controls), flush=True)
-            guest_html = page.locator("body").evaluate("""body => Array.from(body.querySelectorAll("*")).filter(e=>e.children.length===0 && /^大人$|^大人\\s*2\\s*名$/.test(e.textContent.trim()) && e.getBoundingClientRect().width).map(e=>{let p=e;for(let i=0;i<3&&p.parentElement;i++)p=p.parentElement;return p.outerHTML.replace(/(data-[\\w-]+|id|value)="[^"]*"/g,"")}).slice(0,5)""")
-            for html in guest_html:
-                for i in range(0, min(len(html), 16000), 700):
-                    print("Adult HTML:", html[i:i+700], flush=True)
-            minus = page.get_by_role("button", name="大人の人数を減らす", exact=True)
-            if minus.count() == 1 and minus.is_visible() and minus.is_enabled():
-                minus.click(timeout=5000)
-                page.wait_for_timeout(1000)
-            for label in ("確定", "適用", "完了", "決定", "決定する"):
-                confirm = page.get_by_role("button", name=label, exact=True)
-                if minus.count() == 1 and confirm.count() == 1 and confirm.is_visible() and confirm.is_enabled():
-                    confirm.click(timeout=5000)
-                    page.wait_for_timeout(1000)
-                    break
-            if people.count() == 1 and "大人1名" in people.inner_text():
-                dates = page.get_by_role("button", name="日付", exact=False).filter(has_text="未選択")
-                if dates.count() == 1 and dates.is_visible():
-                    dates.click(timeout=5000)
-                    page.wait_for_timeout(3000)
+            combo = page.locator("label").filter(has_text="大人").locator("..").get_by_role("combobox")
+            if combo.count() != 1:
+                raise RuntimeError("Adult selector not unique")
+            combo.click(timeout=5000)
+            options = page.get_by_role("option")
+            print("Adult options:", options.all_text_contents(), flush=True)
+            one = page.get_by_role("option", name="1", exact=True)
+            one.click(timeout=5000)
+            if combo.inner_text().strip() != "1":
+                raise RuntimeError("Adult selection not verified")
+            page.get_by_role("button", name="決定する", exact=True).click(timeout=5000)
+            page.wait_for_timeout(2000)
+            if people.count() != 1 or "大人1名" not in people.inner_text():
+                raise RuntimeError("Confirmed guest count not verified")
+            print("UI confirms one adult", flush=True)
+            dates = page.get_by_role("button", name="日付", exact=False).filter(has_text="未選択")
+            dates.click(timeout=5000)
+            page.wait_for_timeout(3000)
         def adults(v):
             if isinstance(v, dict):
                 if "adultNum" in v:
