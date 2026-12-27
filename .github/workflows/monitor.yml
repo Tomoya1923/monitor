@@ -1,5 +1,8 @@
 name: Chillnn Ticket Monitor
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/monitor.yml']
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
@@ -8,6 +11,7 @@ on:
         description: Send a test email instead of checking availability
         type: boolean
         default: false
+run-name: "Chillnn monitor (${{ github.event_name }})"
 permissions:
   contents: write
 concurrency:
